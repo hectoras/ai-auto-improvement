@@ -24,7 +24,7 @@ async def run_loop(settings: Config) -> None:
     state.running = True
     logger.info(
         "Improvement loop started (interval=%ds)",
-        settings.loop_interval_seconds
+        settings.loop_interval_seconds,
     )
     try:
         while True:
@@ -34,9 +34,13 @@ async def run_loop(settings: Config) -> None:
             state.last_run = datetime.now(UTC)
             state.last_error = None
             logger.info(
-                "Loop iteration %d — no-op (not yet implemented)", state.iteration
+                "Loop iteration %d — no-op (not yet implemented)",
+                state.iteration,
             )
     except asyncio.CancelledError:
-        logger.info("Improvement loop stopped after %d iterations", state.iteration)
+        logger.info(
+            "Improvement loop stopped after %d iterations",
+            state.iteration,
+        )
     finally:
         state.running = False

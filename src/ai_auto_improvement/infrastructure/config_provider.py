@@ -10,7 +10,9 @@ class DotEnvConfigProvider:
         self._env_file = env_file
 
     def load(self) -> Config:
-        file_values = {k.lower(): v for k, v in dotenv_values(self._env_file).items()}
+        file_values = {
+            k.lower(): v for k, v in dotenv_values(self._env_file).items()
+        }
         env_overrides = {k.lower(): v for k, v in os.environ.items()}
         field_names = set(Config.model_fields)
         merged = {
