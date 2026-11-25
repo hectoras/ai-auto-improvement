@@ -10,7 +10,7 @@ from ..service.classify_service import ClassifyService
 def get_router(service_dep: Callable) -> APIRouter:
     router = APIRouter()
 
-    @router.post("/classify", response_model=ClassifyResponse)
+    @router.post("/process", response_model=ClassifyResponse)
     async def classify(
         body: ClassifyRequest,
         service: Annotated[ClassifyService, Depends(service_dep)],
