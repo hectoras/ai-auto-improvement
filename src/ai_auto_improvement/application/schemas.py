@@ -25,6 +25,26 @@ class HealthResponse(BaseModel):
     checks: dict[str, list[CheckDetail]]
 
 
+class PromptRecord(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    id: int
+    prompt_text: str
+    change_reason: str
+    created_at: datetime
+    is_active: bool
+
+
+class SampleRecord(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    id: int
+    prompt_id: int
+    user_message: str
+    computed_intent: str
+    created_at: datetime
+
+
 class ClassifyRequest(BaseModel):
     model_config = ConfigDict(strict=True)
 

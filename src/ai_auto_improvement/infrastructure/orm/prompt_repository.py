@@ -32,6 +32,12 @@ class PromptRepository:
         await self._session.flush()
         return prompt
 
+    async def get_all(self) -> list[PromptORM]:
+        result = await self._session.execute(
+            select(PromptORM).order_by(PromptORM.id.asc())
+        )
+        return list(result.scalars().all())
+
     async def promote(self, prompt: PromptORM) -> None:
         self._session.add(
             PromptPromotionORM(

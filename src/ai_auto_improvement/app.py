@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .application.controller.classify import get_router as get_classify_router
 from .application.controller.health import get_router as get_health_router
+from .application.controller.prompts import get_router as get_prompts_router
+from .application.controller.samples import get_router as get_samples_router
 from .application.service.classify_service import ClassifyService
 from .application.service.loop import run_loop
 from .infrastructure.config.config import Config
@@ -20,6 +22,7 @@ from .infrastructure.db.db import get_session, init_db, session_context
 from .infrastructure.db.db_seeder import seed
 from .infrastructure.ollama_client import OllamaClient
 from .infrastructure.orm.prompt_repository import PromptRepository
+from .infrastructure.orm.sample_repository import SampleRepository
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +37,12 @@ def get_prompt_repository(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> PromptRepository:
     return PromptRepository(session)
+
+
+def get_sample_repository(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> SampleRepository:
+    return SampleRepository(session)
 
 
 def get_classify_service(
@@ -80,3 +89,5 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="AI Auto Improvement", lifespan=lifespan)
 app.include_router(get_health_router())
 app.include_router(get_classify_router(get_classify_service))
+app.include_router(get_prompts_router(get_prompt_repository))
+app.include_router(get_samples_router(get_sample_repository))
