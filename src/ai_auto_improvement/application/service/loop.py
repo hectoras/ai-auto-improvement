@@ -4,6 +4,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from ...infrastructure.config.config import Config
+from ...infrastructure.db.db import session_context
+from ...infrastructure.ollama_client import OllamaClient
+from ...infrastructure.orm.prompt_repository import PromptRepository
+from ...infrastructure.orm.review_repository import ReviewRepository
+from ...infrastructure.orm.sample_repository import SampleRepository
+from .improvement_service import ImprovementService
 
 logger = logging.getLogger(__name__)
 
@@ -33,10 +39,25 @@ async def run_loop(settings: Config) -> None:
             state.iteration += 1
             state.last_run = datetime.now(UTC)
             state.last_error = None
-            logger.info(
-                "Loop iteration %d — no-op (not yet implemented)",
-                state.iteration,
-            )
+
+            try:
+                async with session_context() as session:
+                    service = ImprovementService(
+                        evaluator_model_name=settings.evaluator_model,
+                        ollama=OllamaClient(settings),
+                        prompt_repo=PromptRepository(session),
+                        sample_repo=SampleRepository(session),
+                        review_repo=ReviewRepository(session),
+                        session=session,
+                    )
+                    await service.run_cycle()
+            except Exception as e:
+                state.last_error = str(e)
+                logger.exception(
+                    "Loop iteration %d failed: %s",
+                    state.iteration,
+                    e,
+                )
     except asyncio.CancelledError:
         logger.info(
             "Improvement loop stopped after %d iterations",

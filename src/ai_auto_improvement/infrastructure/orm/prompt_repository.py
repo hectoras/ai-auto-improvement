@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,3 +21,21 @@ class PromptRepository:
             .limit(1)
         )
         return result.scalar_one_or_none()
+
+    async def save(self, prompt_text: str, change_reason: str) -> PromptORM:
+        prompt = PromptORM(
+            prompt_text=prompt_text,
+            change_reason=change_reason,
+            created_at=datetime.now(UTC),
+        )
+        self._session.add(prompt)
+        await self._session.flush()
+        return prompt
+
+    async def promote(self, prompt: PromptORM) -> None:
+        self._session.add(
+            PromptPromotionORM(
+                prompt_id=prompt.id,
+                promoted_at=datetime.now(UTC),
+            )
+        )
