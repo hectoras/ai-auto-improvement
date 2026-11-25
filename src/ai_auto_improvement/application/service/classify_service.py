@@ -10,6 +10,18 @@ from ...infrastructure.orm.prompt_repository import PromptRepository
 
 logger = logging.getLogger(__name__)
 
+VALID_INTENTS = frozenset(
+    {
+        "academic_question",
+        "enrollment",
+        "financial_aid",
+        "technical_issue",
+        "mental_health",
+        "library",
+        "general",
+    }
+)
+
 
 class ClassifyService:
     def __init__(
@@ -32,6 +44,13 @@ class ClassifyService:
         formatted = prompt.prompt_text.replace("{message}", user_message)
         intent = await self._ollama.generate(self._core_model_name, formatted)
         intent = intent.lower().strip()
+
+        if intent not in VALID_INTENTS:
+            logger.warning(
+                "Unexpected intent %r from model, defaulting to 'general'",
+                intent,
+            )
+            intent = "general"
 
         sample = SampleORM(
             prompt_id=prompt.id,
