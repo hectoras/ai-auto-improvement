@@ -100,5 +100,7 @@ app.include_router(get_health_router())
 app.include_router(get_classify_router(get_classify_service))
 app.include_router(get_prompts_router(get_prompt_repository))
 app.include_router(
-    get_samples_router(get_sample_repository, get_review_repository)
+    get_samples_router(
+        get_sample_repository, get_review_repository, get_prompt_repository
+    )
 )

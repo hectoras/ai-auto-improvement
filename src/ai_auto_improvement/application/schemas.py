@@ -56,6 +56,7 @@ class SampleListItem(BaseModel):
     model_config = ConfigDict(strict=True)
 
     sample: SampleRecord
+    prompt: PromptRecord
     review_sample: ReviewSampleRecord | None = None
 
 
