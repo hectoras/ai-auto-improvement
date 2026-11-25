@@ -41,6 +41,10 @@ class ImprovementService:
         self._improve_prompt = improve_prompt
 
     async def run_cycle(self) -> None:
+        # The entire cycle runs in a single transaction (one session, one
+        # commit at the end). A crash at any point rolls back all writes,
+        # leaving no partial state: unreviewed samples are picked up again
+        # on the next tick.
         prompt = await self._prompt_repo.get_active()
         if prompt is None:
             logger.warning("No active prompt, skipping cycle")
