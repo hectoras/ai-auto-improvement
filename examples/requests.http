@@ -1,0 +1,137 @@
+# AI Auto Improvement — example requests
+# Compatible with JetBrains HTTP Client and VS Code REST Client.
+# "Expected response" blocks are actual observed responses from a live session.
+
+@base = http://localhost:8001
+
+### 1. Technical issue — page error
+# Expected response: HTTP 200
+# {
+#   "intent": "technical_issue",
+#   "prompt_id": 4
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": "I cannot access my course materials, the page keeps showing an error"}
+
+### 2. Academic question — deadline
+# Expected response: HTTP 200
+# {
+#   "intent": "academic_question",
+#   "prompt_id": 4
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": "When is the deadline for the final assignment?"}
+
+### 3. Mental health
+# Expected response: HTTP 200
+# {
+#   "intent": "mental_health",
+#   "prompt_id": 4
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": "I have been feeling really overwhelmed and anxious about my exams"}
+
+### 4. Enrollment
+# Expected response: HTTP 200
+# {
+#   "intent": "enrollment",
+#   "prompt_id": 4
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": "How do I register for next semester's courses?"}
+
+### 5. Financial aid
+# Expected response: HTTP 200
+# {
+#   "intent": "financial_aid",
+#   "prompt_id": 4
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": "I still haven't received my scholarship payment for this term"}
+
+### 6. Library
+# Expected response: HTTP 200
+# {
+#   "intent": "library",
+#   "prompt_id": 4
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": "Can I borrow a laptop from the library for the weekend?"}
+
+### 7. Technical issue — login
+# Expected response: HTTP 200
+# {
+#   "intent": "technical_issue",
+#   "prompt_id": 4
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": "I cannot log into the student portal"}
+
+### 8. Failure: LLM provider unavailable (Ollama stopped or unreachable)
+# To reproduce: stop Ollama, then send this request.
+# OllamaClient wraps httpx.RequestError → OllamaError → 503.
+#
+# Expected response: HTTP 503
+# {
+#   "detail": "LLM provider unavailable"
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": "I cannot log into the student portal"}
+
+### 9. Failure: unknown model name (Ollama returns 404)
+# To reproduce: set CORE_MODEL to a non-existent model name in .env.
+# OllamaClient wraps httpx.HTTPStatusError (404) → OllamaError → 503.
+#
+# Expected response: HTTP 503
+# {
+#   "detail": "LLM provider unavailable"
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": "I cannot log into the student portal"}
+
+### 10. Failure: request validation error (strict pydantic schema)
+# user_message must be a string; passing an integer fails schema validation.
+#
+# Expected response: HTTP 422
+# {
+#   "detail": [
+#     {
+#       "type": "string_type",
+#       "loc": ["body", "user_message"],
+#       "msg": "Input should be a valid string",
+#       "input": 42
+#     }
+#   ]
+# }
+POST {{base}}/process
+Content-Type: application/json
+
+{"user_message": 42}
+
+### Health check
+# Expected response: HTTP 200
+# {
+#   "status": "pass",
+#   "version": "1",
+#   "service_id": "ai-auto-improvement",
+#   "checks": { "loop:status": [{ "status": "pass", ... }] }
+# }
+GET {{base}}/health
