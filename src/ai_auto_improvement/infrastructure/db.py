@@ -32,7 +32,17 @@ async def init_db(settings: Config) -> None:
 
 
 @asynccontextmanager
+async def session_context() -> AsyncGenerator[AsyncSession, None]:
+    """For use outside FastAPI (lifespan, seeder)."""
+    assert _session_factory is not None, (
+        "DB not initialised — call init_db first"
+    )
+    async with _session_factory() as session:
+        yield session
+
+
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
+    """FastAPI Depends — plain async generator."""
     assert _session_factory is not None, (
         "DB not initialised — call init_db first"
     )

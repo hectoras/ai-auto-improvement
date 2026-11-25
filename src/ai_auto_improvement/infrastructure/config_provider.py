@@ -1,4 +1,5 @@
 import os
+from functools import lru_cache
 
 from dotenv import dotenv_values
 
@@ -21,3 +22,9 @@ class DotEnvConfigProvider:
             if k in field_names
         }
         return Config(**merged)
+
+
+@lru_cache
+def get_config() -> Config:
+    """FastAPI Depends — cached after first call."""
+    return DotEnvConfigProvider().load()

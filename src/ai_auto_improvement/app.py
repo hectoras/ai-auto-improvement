@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from .application.controller.health import router as health_router
 from .application.service.loop import run_loop
 from .infrastructure.config_provider import DotEnvConfigProvider
-from .infrastructure.db import get_session, init_db
+from .infrastructure.db import init_db, session_context
 from .infrastructure.db_seeder import seed
 
 logger = logging.getLogger(__name__)
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     settings = DotEnvConfigProvider().load()
     await init_db(settings)
-    async with get_session() as session:
+    async with session_context() as session:
         await seed(session)
 
     loop_task = asyncio.create_task(run_loop(settings))

@@ -13,6 +13,7 @@ dependencies = [
     "uvicorn[standard]",
     "sqlalchemy[asyncio]",
     "aiosqlite",
+    "httpx",
 ]
 
 [project.scripts]
