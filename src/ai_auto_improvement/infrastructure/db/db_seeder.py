@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .orm import PromptORM, PromptPromotionORM
+from ..orm.orm import PromptORM, PromptPromotionORM
 
 logger = logging.getLogger(__name__)
 

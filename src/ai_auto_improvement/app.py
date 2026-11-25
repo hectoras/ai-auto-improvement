@@ -6,9 +6,9 @@ from fastapi import FastAPI
 
 from .application.controller.health import router as health_router
 from .application.service.loop import run_loop
-from .infrastructure.config_provider import DotEnvConfigProvider
-from .infrastructure.db import init_db, session_context
-from .infrastructure.db_seeder import seed
+from .infrastructure.config.config_provider import DotEnvConfigProvider
+from .infrastructure.db.db import init_db, session_context
+from .infrastructure.db.db_seeder import seed
 
 logger = logging.getLogger(__name__)
 

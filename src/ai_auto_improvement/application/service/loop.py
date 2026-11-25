@@ -3,7 +3,7 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from ...infrastructure.config import Config
+from ...infrastructure.config.config import Config
 
 logger = logging.getLogger(__name__)
 

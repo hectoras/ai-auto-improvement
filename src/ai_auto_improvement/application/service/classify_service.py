@@ -5,8 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...infrastructure.ollama_client import OllamaClient
-from ...infrastructure.orm import SampleORM
-from ...infrastructure.prompt_repository import PromptRepository
+from ...infrastructure.orm.orm import SampleORM
+from ...infrastructure.orm.prompt_repository import PromptRepository
 
 logger = logging.getLogger(__name__)
 

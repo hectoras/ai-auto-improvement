@@ -2,7 +2,7 @@ import logging
 
 import uvicorn
 
-from .infrastructure.config_provider import DotEnvConfigProvider
+from .infrastructure.config.config_provider import DotEnvConfigProvider
 
 logging.basicConfig(
     level=logging.INFO,

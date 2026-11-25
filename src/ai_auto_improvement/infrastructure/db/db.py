@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase
 
-from .config import Config
+from ..config.config import Config
 
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
@@ -23,7 +23,7 @@ async def init_db(settings: Config) -> None:
     global _engine, _session_factory
     # orm import required so SQLAlchemy registers table metadata
     # before create_all
-    import ai_auto_improvement.infrastructure.orm  # noqa: F401
+    import ai_auto_improvement.infrastructure.orm.orm  # noqa: F401
 
     _engine = create_async_engine(settings.database_url, echo=False)
     _session_factory = async_sessionmaker(_engine, expire_on_commit=False)
