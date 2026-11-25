@@ -4,19 +4,13 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...domain.entities import Review, ReviewSample
+from ...domain.llm_response_parser import LLMResponseParser
 from ...infrastructure.ollama_client import OllamaClient
 from ...infrastructure.orm.prompt_repository import PromptRepository
 from ...infrastructure.orm.review_repository import ReviewRepository
 from ...infrastructure.orm.sample_repository import SampleRepository
 
 logger = logging.getLogger(__name__)
-
-
-def _parse_improved_prompt(response: str) -> str:
-    if "IMPROVED_PROMPT:" not in response:
-        return ""
-    extracted = response.split("IMPROVED_PROMPT:", 1)[1].strip()
-    return extracted.strip('"""').strip()
 
 
 class ImprovementService:
@@ -99,7 +93,7 @@ class ImprovementService:
                     failing_lines=failing_lines,
                 ),
             )
-            new_prompt_text = _parse_improved_prompt(raw)
+            new_prompt_text = LLMResponseParser.parse_improved_prompt(raw)
             if not new_prompt_text:
                 logger.warning(
                     "Could not parse IMPROVED_PROMPT from evaluator response"
