@@ -13,6 +13,9 @@ from ai_auto_improvement.application.service.classify_service import (
 from ai_auto_improvement.infrastructure.orm.prompt_repository import (
     PromptRepository,
 )
+from ai_auto_improvement.infrastructure.orm.sample_repository import (
+    SampleRepository,
+)
 from tests.conftest import FakeOllamaClient, UnavailableOllamaClient
 
 
@@ -23,15 +26,21 @@ def make_test_app(service: ClassifyService) -> FastAPI:
     return app
 
 
-async def test_process_happy_path(seeded_session):
-    service = ClassifyService(
+def make_service(session, *responses):
+    return ClassifyService(
         core_model_name="test-model",
-        ollama=FakeOllamaClient("technical_issue"),
-        prompt_repo=PromptRepository(seeded_session),
-        session=seeded_session,
+        ollama=FakeOllamaClient(*responses),
+        prompt_repo=PromptRepository(session),
+        sample_repo=SampleRepository(session),
+        session=session,
     )
+
+
+async def test_process_happy_path(seeded_session):
     async with AsyncClient(
-        transport=ASGITransport(app=make_test_app(service)),
+        transport=ASGITransport(
+            app=make_test_app(make_service(seeded_session, "technical_issue"))
+        ),
         base_url="http://test",
     ) as client:
         response = await client.post(
@@ -47,6 +56,7 @@ async def test_process_ollama_unavailable(seeded_session):
         core_model_name="test-model",
         ollama=UnavailableOllamaClient(),
         prompt_repo=PromptRepository(seeded_session),
+        sample_repo=SampleRepository(seeded_session),
         session=seeded_session,
     )
     async with AsyncClient(
@@ -61,15 +71,10 @@ async def test_process_ollama_unavailable(seeded_session):
 
 
 async def test_process_no_active_prompt(session):
-    # session has no prompt — PromptRepository.get_active() returns None
-    service = ClassifyService(
-        core_model_name="test-model",
-        ollama=FakeOllamaClient("technical_issue"),
-        prompt_repo=PromptRepository(session),
-        session=session,
-    )
     async with AsyncClient(
-        transport=ASGITransport(app=make_test_app(service)),
+        transport=ASGITransport(
+            app=make_test_app(make_service(session, "technical_issue"))
+        ),
         base_url="http://test",
     ) as client:
         response = await client.post(
@@ -79,14 +84,10 @@ async def test_process_no_active_prompt(session):
 
 
 async def test_process_invalid_input_type(seeded_session):
-    service = ClassifyService(
-        core_model_name="test-model",
-        ollama=FakeOllamaClient(),
-        prompt_repo=PromptRepository(seeded_session),
-        session=seeded_session,
-    )
     async with AsyncClient(
-        transport=ASGITransport(app=make_test_app(service)),
+        transport=ASGITransport(
+            app=make_test_app(make_service(seeded_session))
+        ),
         base_url="http://test",
     ) as client:
         response = await client.post("/process", json={"user_message": 42})
@@ -94,14 +95,10 @@ async def test_process_invalid_input_type(seeded_session):
 
 
 async def test_process_missing_field(seeded_session):
-    service = ClassifyService(
-        core_model_name="test-model",
-        ollama=FakeOllamaClient(),
-        prompt_repo=PromptRepository(seeded_session),
-        session=seeded_session,
-    )
     async with AsyncClient(
-        transport=ASGITransport(app=make_test_app(service)),
+        transport=ASGITransport(
+            app=make_test_app(make_service(seeded_session))
+        ),
         base_url="http://test",
     ) as client:
         response = await client.post("/process", json={})

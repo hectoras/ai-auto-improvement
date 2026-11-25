@@ -22,6 +22,7 @@ from .infrastructure.db.db import get_session, init_db, session_context
 from .infrastructure.db.db_seeder import seed
 from .infrastructure.ollama_client import OllamaClient
 from .infrastructure.orm.prompt_repository import PromptRepository
+from .infrastructure.orm.review_repository import ReviewRepository
 from .infrastructure.orm.sample_repository import SampleRepository
 
 logger = logging.getLogger(__name__)
@@ -45,16 +46,24 @@ def get_sample_repository(
     return SampleRepository(session)
 
 
+def get_review_repository(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> ReviewRepository:
+    return ReviewRepository(session)
+
+
 def get_classify_service(
     config: Annotated[Config, Depends(get_config)],
     ollama: Annotated[OllamaClient, Depends(get_ollama_client)],
     prompt_repo: Annotated[PromptRepository, Depends(get_prompt_repository)],
+    sample_repo: Annotated[SampleRepository, Depends(get_sample_repository)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> ClassifyService:
     return ClassifyService(
         core_model_name=config.core_model,
         ollama=ollama,
         prompt_repo=prompt_repo,
+        sample_repo=sample_repo,
         session=session,
     )
 
@@ -90,4 +99,6 @@ app = FastAPI(title="AI Auto Improvement", lifespan=lifespan)
 app.include_router(get_health_router())
 app.include_router(get_classify_router(get_classify_service))
 app.include_router(get_prompts_router(get_prompt_repository))
-app.include_router(get_samples_router(get_sample_repository))
+app.include_router(
+    get_samples_router(get_sample_repository, get_review_repository)
+)

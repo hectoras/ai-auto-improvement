@@ -18,6 +18,7 @@ from ai_auto_improvement.application.service.classify_service import (
 from ai_auto_improvement.application.service.improvement_service import (
     ImprovementService,
 )
+from ai_auto_improvement.domain.entities import Sample
 from ai_auto_improvement.infrastructure.config.config import Config
 from ai_auto_improvement.infrastructure.db.db import Base
 from ai_auto_improvement.infrastructure.ollama_client import OllamaClient
@@ -74,28 +75,19 @@ async def e2e_session():
 
 @pytest.mark.e2e
 async def test_process_classifies_real_message(config, e2e_session):
-    from datetime import UTC, datetime
 
-    from ai_auto_improvement.infrastructure.orm.orm import (
-        PromptORM,
-        PromptPromotionORM,
+    repo = PromptRepository(e2e_session)
+    prompt = await repo.save(
+        prompt_text=CLASSIFY_PROMPT, change_reason="e2e seed"
     )
-
-    now = datetime.now(UTC)
-    prompt = PromptORM(
-        prompt_text=CLASSIFY_PROMPT,
-        change_reason="e2e seed",
-        created_at=now,
-    )
-    e2e_session.add(prompt)
-    await e2e_session.flush()
-    e2e_session.add(PromptPromotionORM(prompt_id=prompt.id, promoted_at=now))
+    await repo.promote(prompt)
     await e2e_session.commit()
 
     service = ClassifyService(
         core_model_name=config.core_model,
         ollama=OllamaClient(config),
         prompt_repo=PromptRepository(e2e_session),
+        sample_repo=SampleRepository(e2e_session),
         session=e2e_session,
     )
 
@@ -132,24 +124,18 @@ async def test_improvement_cycle_promotes_on_misclassification(
 
     from sqlalchemy import select
 
-    from ai_auto_improvement.infrastructure.orm.orm import (
-        PromptORM,
-        PromptPromotionORM,
-        SampleORM,
-    )
+    from ai_auto_improvement.infrastructure.orm.orm import PromptORM
 
     now = datetime.now(UTC)
-    prompt = PromptORM(
-        prompt_text=CLASSIFY_PROMPT,
-        change_reason="e2e seed",
-        created_at=now,
+    prompt_repo = PromptRepository(e2e_session)
+    sample_repo = SampleRepository(e2e_session)
+
+    prompt = await prompt_repo.save(
+        prompt_text=CLASSIFY_PROMPT, change_reason="e2e seed"
     )
-    e2e_session.add(prompt)
-    await e2e_session.flush()
-    e2e_session.add(PromptPromotionORM(prompt_id=prompt.id, promoted_at=now))
-    # Add a deliberately misclassified sample
-    e2e_session.add(
-        SampleORM(
+    await prompt_repo.promote(prompt)
+    await sample_repo.save(
+        Sample(
             prompt_id=prompt.id,
             user_message="I am not able to access the course materials",
             computed_intent="academic_question",

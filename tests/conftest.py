@@ -8,12 +8,14 @@ from sqlalchemy.ext.asyncio import (
 )
 
 import ai_auto_improvement.infrastructure.orm.orm  # noqa: F401
+from ai_auto_improvement.domain.entities import Sample
 from ai_auto_improvement.infrastructure.db.db import Base
 from ai_auto_improvement.infrastructure.ollama_client import OllamaError
-from ai_auto_improvement.infrastructure.orm.orm import (
-    PromptORM,
-    PromptPromotionORM,
-    SampleORM,
+from ai_auto_improvement.infrastructure.orm.prompt_repository import (
+    PromptRepository,
+)
+from ai_auto_improvement.infrastructure.orm.sample_repository import (
+    SampleRepository,
 )
 
 
@@ -52,19 +54,16 @@ async def session() -> AsyncSession:
 @pytest_asyncio.fixture
 async def seeded_session(session: AsyncSession) -> AsyncSession:
     """Session with one seeded and promoted prompt."""
-    now = datetime.now(UTC)
-    prompt = PromptORM(
+    repo = PromptRepository(session)
+    prompt = await repo.save(
         prompt_text=(
             "Classify this message into one of: technical_issue,"
             " academic_question, general. Reply with only the category."
             "\n\nMessage: {message}"
         ),
         change_reason="test seed",
-        created_at=now,
     )
-    session.add(prompt)
-    await session.flush()
-    session.add(PromptPromotionORM(prompt_id=prompt.id, promoted_at=now))
+    await repo.promote(prompt)
     await session.commit()
     return session
 
@@ -72,11 +71,11 @@ async def seeded_session(session: AsyncSession) -> AsyncSession:
 @pytest_asyncio.fixture
 async def session_with_sample(seeded_session: AsyncSession) -> AsyncSession:
     """Seeded session with one classified sample."""
-    from sqlalchemy import select
-
-    prompt = (await seeded_session.execute(select(PromptORM))).scalar_one()
-    seeded_session.add(
-        SampleORM(
+    prompt_repo = PromptRepository(seeded_session)
+    sample_repo = SampleRepository(seeded_session)
+    prompt = await prompt_repo.get_active()
+    await sample_repo.save(
+        Sample(
             prompt_id=prompt.id,
             user_message="I cannot access my course materials",
             computed_intent="academic_question",

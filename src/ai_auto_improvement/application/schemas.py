@@ -45,6 +45,20 @@ class SampleRecord(BaseModel):
     created_at: datetime
 
 
+class ReviewSampleRecord(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    evaluator_intent: str
+    is_correct: bool
+
+
+class SampleListItem(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    sample: SampleRecord
+    review_sample: ReviewSampleRecord | None = None
+
+
 class ClassifyRequest(BaseModel):
     model_config = ConfigDict(strict=True)
 

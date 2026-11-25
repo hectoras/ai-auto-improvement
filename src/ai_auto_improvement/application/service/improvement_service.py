@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...domain.entities import Review, ReviewSample
 from ...infrastructure.ollama_client import OllamaClient
-from ...infrastructure.orm.orm import ReviewORM, ReviewSampleORM
 from ...infrastructure.orm.prompt_repository import PromptRepository
 from ...infrastructure.orm.review_repository import ReviewRepository
 from ...infrastructure.orm.sample_repository import SampleRepository
@@ -61,33 +61,24 @@ class ImprovementService:
             prompt.id,
         )
 
-        review = ReviewORM(
-            prompt_id=prompt.id,
-            promoted=None,
-            created_at=datetime.now(UTC),
-        )
-        review_samples: list[ReviewSampleORM] = []
-
+        review_samples: list[ReviewSample] = []
         for sample in samples:
             evaluator_intent = await self._ollama.generate(
                 self._evaluator_model_name,
                 self._classify_prompt.format(message=sample.user_message),
             )
             evaluator_intent = evaluator_intent.lower().strip()
-            is_correct = evaluator_intent == sample.computed_intent
             review_samples.append(
-                ReviewSampleORM(
-                    review_id=0,  # filled by ReviewRepository.save
+                ReviewSample(
                     sample_id=sample.id,
                     evaluator_intent=evaluator_intent,
-                    is_correct=is_correct,
+                    is_correct=evaluator_intent == sample.computed_intent,
                 )
             )
 
-        await self._review_repo.save(review, review_samples)
-
         paired = list(zip(samples, review_samples))
         incorrect = [(s, rs) for s, rs in paired if not rs.is_correct]
+        promoted = False
 
         if incorrect:
             passing_lines = "\n".join(
@@ -113,7 +104,6 @@ class ImprovementService:
                 logger.warning(
                     "Could not parse IMPROVED_PROMPT from evaluator response"
                 )
-                review.promoted = False
             else:
                 new_prompt = await self._prompt_repo.save(
                     prompt_text=new_prompt_text,
@@ -123,7 +113,7 @@ class ImprovementService:
                     ),
                 )
                 await self._prompt_repo.promote(new_prompt)
-                review.promoted = True
+                promoted = True
                 logger.info(
                     "Promoted new prompt id=%d (%d/%d misclassified)",
                     new_prompt.id,
@@ -131,10 +121,15 @@ class ImprovementService:
                     len(samples),
                 )
         else:
-            review.promoted = False
             logger.info(
                 "All %d sample(s) correctly classified, no promotion",
                 len(samples),
             )
 
+        review = Review(
+            prompt_id=prompt.id,
+            promoted=promoted,
+            created_at=datetime.now(UTC),
+        )
+        await self._review_repo.save(review, review_samples)
         await self._session.commit()

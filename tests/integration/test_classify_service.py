@@ -8,6 +8,9 @@ from ai_auto_improvement.infrastructure.ollama_client import OllamaError
 from ai_auto_improvement.infrastructure.orm.prompt_repository import (
     PromptRepository,
 )
+from ai_auto_improvement.infrastructure.orm.sample_repository import (
+    SampleRepository,
+)
 from tests.conftest import FakeOllamaClient, UnavailableOllamaClient
 
 
@@ -16,6 +19,7 @@ def make_service(session: AsyncSession, *responses: str) -> ClassifyService:
         core_model_name="test-model",
         ollama=FakeOllamaClient(*responses),
         prompt_repo=PromptRepository(session),
+        sample_repo=SampleRepository(session),
         session=session,
     )
 
@@ -45,6 +49,7 @@ async def test_classify_ollama_error_propagates(seeded_session):
         core_model_name="test-model",
         ollama=UnavailableOllamaClient(),
         prompt_repo=PromptRepository(seeded_session),
+        sample_repo=SampleRepository(seeded_session),
         session=seeded_session,
     )
     with pytest.raises(OllamaError):

@@ -11,21 +11,6 @@ class Prompt:
 
 
 @dataclass
-class PromptPromotion:
-    prompt_id: int
-    promoted_at: datetime
-
-
-@dataclass
-class Review:
-    prompt_id: int
-    created_at: datetime
-    id: int | None = None
-    # None = pending, True = promoted, False = rejected
-    promoted: bool | None = None
-
-
-@dataclass
 class Sample:
     prompt_id: int
     user_message: str
@@ -35,8 +20,16 @@ class Sample:
 
 
 @dataclass
+class Review:
+    prompt_id: int
+    created_at: datetime
+    promoted: bool | None = None
+    id: int | None = None
+
+
+@dataclass
 class ReviewSample:
-    review_id: int
     sample_id: int
     evaluator_intent: str
     is_correct: bool
+    review_id: int | None = None

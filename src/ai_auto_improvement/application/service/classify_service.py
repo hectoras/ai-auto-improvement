@@ -4,9 +4,10 @@ from datetime import UTC, datetime
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...domain.entities import Sample
 from ...infrastructure.ollama_client import OllamaClient
-from ...infrastructure.orm.orm import SampleORM
 from ...infrastructure.orm.prompt_repository import PromptRepository
+from ...infrastructure.orm.sample_repository import SampleRepository
 
 logger = logging.getLogger(__name__)
 
@@ -29,11 +30,13 @@ class ClassifyService:
         core_model_name: str,
         ollama: OllamaClient,
         prompt_repo: PromptRepository,
+        sample_repo: SampleRepository,
         session: AsyncSession,
     ) -> None:
         self._core_model_name = core_model_name
         self._ollama = ollama
         self._prompt_repo = prompt_repo
+        self._sample_repo = sample_repo
         self._session = session
 
     async def classify(self, user_message: str) -> tuple[str, int]:
@@ -52,13 +55,14 @@ class ClassifyService:
             )
             intent = "general"
 
-        sample = SampleORM(
-            prompt_id=prompt.id,
-            user_message=user_message,
-            computed_intent=intent,
-            created_at=datetime.now(UTC),
+        await self._sample_repo.save(
+            Sample(
+                prompt_id=prompt.id,
+                user_message=user_message,
+                computed_intent=intent,
+                created_at=datetime.now(UTC),
+            )
         )
-        self._session.add(sample)
         try:
             await self._session.commit()
         except IntegrityError:
