@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
@@ -49,6 +50,12 @@ def get_classify_service(
     )
 
 
+def _load_prompt(path: Path) -> str:
+    if not path.exists():
+        raise FileNotFoundError(f"Required prompt file not found: {path}")
+    return path.read_text(encoding="utf-8")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = DotEnvConfigProvider().load()
@@ -56,7 +63,13 @@ async def lifespan(app: FastAPI):
     async with session_context() as session:
         await seed(session)
 
-    loop_task = asyncio.create_task(run_loop(settings))
+    prompts_dir = Path("prompts")
+    classify_prompt = _load_prompt(prompts_dir / "evaluator_classify.txt")
+    improve_prompt = _load_prompt(prompts_dir / "evaluator_improve.txt")
+
+    loop_task = asyncio.create_task(
+        run_loop(settings, classify_prompt, improve_prompt)
+    )
     yield
 
     loop_task.cancel()

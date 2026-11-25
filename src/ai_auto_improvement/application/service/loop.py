@@ -26,7 +26,9 @@ class LoopState:
 state = LoopState()
 
 
-async def run_loop(settings: Config) -> None:
+async def run_loop(
+    settings: Config, classify_prompt: str, improve_prompt: str
+) -> None:
     state.running = True
     logger.info(
         "Improvement loop started (interval=%ds)",
@@ -49,6 +51,8 @@ async def run_loop(settings: Config) -> None:
                         sample_repo=SampleRepository(session),
                         review_repo=ReviewRepository(session),
                         session=session,
+                        classify_prompt=classify_prompt,
+                        improve_prompt=improve_prompt,
                     )
                     await service.run_cycle()
             except Exception as e:

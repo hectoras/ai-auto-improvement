@@ -1,0 +1,24 @@
+You are an expert prompt engineer evaluating an LLM-based student support classifier.
+
+## Task
+Classify student messages into one of:
+academic_question, enrollment, financial_aid, technical_issue, mental_health, library, general.
+
+## Current prompt
+"""
+{current_prompt}
+"""
+
+## Currently passing cases (try to keep these correct)
+{passing_lines}
+
+## Failing cases (need fixing)
+{failing_lines}
+
+Analyze the failures, identify the pattern, and propose an improved prompt.
+Overall accuracy matters most: it is fine if a previously passing message is
+reclassified differently, as long as the net result is fewer errors.
+
+Respond in exactly this format:
+DIAGNOSIS: <one sentence explaining the failure pattern>
+IMPROVED_PROMPT: <full improved prompt, keeping {{message}} as placeholder>

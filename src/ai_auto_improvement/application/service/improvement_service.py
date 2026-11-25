@@ -11,50 +11,6 @@ from ...infrastructure.orm.sample_repository import SampleRepository
 
 logger = logging.getLogger(__name__)
 
-_EVALUATOR_CLASSIFY_PROMPT = """\
-You are a student support classifier.
-Classify the following student message into exactly one of these categories:
-- academic_question
-- enrollment
-- financial_aid
-- technical_issue
-- mental_health
-- library
-- general
-
-Respond with only the category name, nothing else.
-
-Message: {message}"""
-
-_EVALUATOR_IMPROVE_PROMPT = """\
-You are an expert prompt engineer evaluating an LLM-based student support \
-classifier.
-
-## Task
-Classify student messages into one of:
-academic_question, enrollment, financial_aid, technical_issue, mental_health, \
-library, general.
-
-## Current prompt
-\"\"\"
-{current_prompt}
-\"\"\"
-
-## Currently passing cases (try to keep these correct)
-{passing_lines}
-
-## Failing cases (need fixing)
-{failing_lines}
-
-Analyze the failures, identify the pattern, and propose an improved prompt.
-Overall accuracy matters most: it is fine if a previously passing message is
-reclassified differently, as long as the net result is fewer errors.
-
-Respond in exactly this format:
-DIAGNOSIS: <one sentence explaining the failure pattern>
-IMPROVED_PROMPT: <full improved prompt, keeping {{message}} as placeholder>\
-"""
-
 
 def _parse_improved_prompt(response: str) -> str:
     if "IMPROVED_PROMPT:" not in response:
@@ -72,6 +28,8 @@ class ImprovementService:
         sample_repo: SampleRepository,
         review_repo: ReviewRepository,
         session: AsyncSession,
+        classify_prompt: str,
+        improve_prompt: str,
     ) -> None:
         self._evaluator_model_name = evaluator_model_name
         self._ollama = ollama
@@ -79,6 +37,8 @@ class ImprovementService:
         self._sample_repo = sample_repo
         self._review_repo = review_repo
         self._session = session
+        self._classify_prompt = classify_prompt
+        self._improve_prompt = improve_prompt
 
     async def run_cycle(self) -> None:
         prompt = await self._prompt_repo.get_active()
@@ -107,7 +67,7 @@ class ImprovementService:
         for sample in samples:
             evaluator_intent = await self._ollama.generate(
                 self._evaluator_model_name,
-                _EVALUATOR_CLASSIFY_PROMPT.format(message=sample.user_message),
+                self._classify_prompt.format(message=sample.user_message),
             )
             evaluator_intent = evaluator_intent.lower().strip()
             is_correct = evaluator_intent == sample.computed_intent
@@ -138,7 +98,7 @@ class ImprovementService:
             )
             raw = await self._ollama.generate(
                 self._evaluator_model_name,
-                _EVALUATOR_IMPROVE_PROMPT.format(
+                self._improve_prompt.format(
                     current_prompt=prompt.prompt_text,
                     passing_lines=passing_lines or "(none)",
                     failing_lines=failing_lines,
