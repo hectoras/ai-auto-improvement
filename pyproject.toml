@@ -19,6 +19,15 @@ dependencies = [
 [project.scripts]
 ai-auto-improvement = "ai_auto_improvement:main"
 
+[project.optional-dependencies]
+test = ["pytest", "pytest-asyncio", "respx"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = ["e2e: requires a running Ollama instance"]
+
 [build-system]
 requires = ["uv_build>=0.12.21,<0.13.0"]
 build-backend = "uv_build"
