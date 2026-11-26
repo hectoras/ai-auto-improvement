@@ -328,4 +328,13 @@ I should have explicitly explained some of these concerns in written form in
 
 ## Time spent
 
-[TODO: fill in total hours, rough breakdown (design / implementation / tests / iteration)]
+| What | Time spent |
+|--------------------------------------------------------------------|------------|
+| Project skeleton: DB seed, linters & ORM setup  | 1 h  |
+| Implementation: Core endpoint (/process) | 0.75 h |
+| Implementation: Initial review loop end-to-end | 0.75 h |
+| Implementation: Logging, traces, improve error handling, tests | 0.75 h |
+| Implementation: Additional endpoints, refactor to use domain types | 1 h |
+| Documentation: README.md (this file) | 1 h |
+|--------------------------------------------------------------------|------------|
+|                                                              TOTAL | **5.25 h** |
