@@ -42,21 +42,25 @@ class ClassifyService:
                 raw,
             )
 
-        await self._sample_repo.save(
-            Sample(
-                prompt_id=prompt.id,
-                user_message=user_message,
-                computed_intent=intent.value,
-                created_at=datetime.now(UTC),
-            )
+        already_exists = await self._sample_repo.exists(
+            prompt.id, user_message
         )
-        try:
-            await self._session.commit()
-        except IntegrityError:
-            await self._session.rollback()
-            logger.debug(
-                "Sample already exists for prompt_id=%d, skipping",
-                prompt.id,
-            )
+        if not already_exists:
+            try:
+                await self._sample_repo.save(
+                    Sample(
+                        prompt_id=prompt.id,
+                        user_message=user_message,
+                        computed_intent=intent.value,
+                        created_at=datetime.now(UTC),
+                    )
+                )
+                await self._session.commit()
+            except IntegrityError:
+                await self._session.rollback()
+                logger.error(
+                    "Unexpected IntegrityError saving sample for prompt_id=%d",
+                    prompt.id,
+                )
 
         return intent.value, prompt.id

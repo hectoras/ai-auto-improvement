@@ -19,6 +19,15 @@ class SampleRepository:
             created_at=orm.created_at,
         )
 
+    async def exists(self, prompt_id: int, user_message: str) -> bool:
+        result = await self._session.execute(
+            select(SampleORM.id).where(
+                SampleORM.prompt_id == prompt_id,
+                SampleORM.user_message == user_message,
+            )
+        )
+        return result.scalar_one_or_none() is not None
+
     async def save(self, sample: Sample) -> Sample:
         orm = SampleORM(
             prompt_id=sample.prompt_id,
