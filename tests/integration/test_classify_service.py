@@ -44,6 +44,18 @@ async def test_classify_unknown_intent_defaults_to_general(seeded_session):
     assert intent == "general"
 
 
+async def test_classify_duplicate_message_does_not_crash(seeded_session):
+    # The second call finds the sample already exists and skips the save,
+    # but still returns the intent normally.
+    service = make_service(
+        seeded_session, "technical_issue", "technical_issue"
+    )
+    await service.classify("I cannot log in")
+    intent, prompt_id = await service.classify("I cannot log in")
+    assert intent == "technical_issue"
+    assert prompt_id == 1
+
+
 async def test_classify_ollama_error_propagates(seeded_session):
     service = ClassifyService(
         core_model_name="test-model",
