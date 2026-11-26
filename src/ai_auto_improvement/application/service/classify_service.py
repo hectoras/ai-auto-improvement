@@ -42,6 +42,11 @@ class ClassifyService:
                 raw,
             )
 
+        # TOCTOU: two concurrent requests with the same message could both
+        # pass this check before either commits. The IntegrityError catch
+        # below handles that case. The race is unlikely in practice — it
+        # requires two identical messages to reach exists() within the same
+        # DB transaction window before either has called save().
         already_exists = await self._sample_repo.exists(
             prompt.id, user_message
         )
